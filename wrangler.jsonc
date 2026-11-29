@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers（静的アセットのみ）の設定。site/ をそのまま配信する
+  "name": "lethe-recall",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "single-page-application"
+  }
+}
