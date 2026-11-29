@@ -285,6 +285,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .cbtns button:disabled{opacity:.35;cursor:default;background:none}
 .cbtns .main{color:#fff}
 .cbtns .main::before{content:"▸ ";color:#d9cfe2}
+.cfb{margin:1.6cqw 0 1.4cqw;padding:1.3cqw 1.8cqw;border:1px solid rgba(216,194,242,.25);border-radius:.5cqw;background:rgba(20,14,28,.55);max-width:52cqw}
+.cfb p{margin:0 0 1.2cqw;font-size:1.05cqw;line-height:1.9;color:#e4dcea}
+.cfbrow{display:flex;align-items:center;gap:1cqw;flex-wrap:wrap}
+.cfbmail{font-family:ui-monospace,Menlo,monospace;font-size:1.1cqw;color:#d8c2f2;letter-spacing:.04em;margin-right:.6cqw;user-select:all}
+.cfbbtn{display:inline-block;padding:.6cqw 1.4cqw;border:1px solid rgba(216,194,242,.45);border-radius:.3cqw;color:#efe6f6;background:transparent;font:inherit;font-size:.95cqw;cursor:pointer;text-decoration:none}
+.cfbbtn.main{background:rgba(185,138,224,.25)}
+.cfbbtn:hover{background:rgba(185,138,224,.4)}
 .cstat{margin-top:2cqw;font-family:ui-monospace,Menlo,monospace;font-size:.95cqw;color:#9d90a8;line-height:1.9}
 .hudtag{position:absolute;left:2cqw;top:2cqw;font-family:Georgia,serif;font-size:.85cqw;letter-spacing:.5em;color:#8f84a0;z-index:1}
 
@@ -547,6 +554,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <div class="cno rv d2" id="cNo">Chapter 01</div>
       <div class="cti rv d3" id="cTi">喪失</div>
       <div class="cend rv d3" id="cEnd" style="display:none">— E N D —</div>
+      <div class="cfb rv d5" id="cFb" style="display:none">
+        <p>体験版はここまでです。最後まで遊んでいただき、ありがとうございました。<br>感想や改善点、気になったところを、ぜひお聞かせください。</p>
+        <div class="cfbrow"><span class="cfbmail">letherecall@muse.ai</span><a class="cfbbtn main" id="cFbMail">メールで感想を送る</a><button class="cfbbtn" id="cFbCopy">アドレスをコピー</button></div>
+      </div>
       <div class="cbtns rv d4">
         <button class="main" id="cGo">はじめる</button>
         <button id="cSave">セーブ</button>
@@ -571,7 +582,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <button class="hot" data-m="load"><b>ロード</b><i>LOAD</i></button>
       <button class="hot" data-m="conf"><b>設定</b><i>CONFIG</i></button>
       <button class="hot" data-m="gal"><b>ギャラリー</b><i>GALLERY</i></button>
-      <button class="hot" data-m="scene"><b>シーン選択</b><i>SCENE</i></button>
+      <button class="hot" data-m="scene" id="mScene" style="display:none"><b>シーン選択</b><i>SCENE</i></button>
       <button class="hot" data-m="quit"><b>終了</b><i>EXIT</i></button>
     </nav>
     <div id="tnote" class="sans">体験版 ／ プロローグ〜第1章</div>
@@ -2651,6 +2662,11 @@ function chapterCard(o,end){
     $('cGo').textContent=end?'次の章へ（製品版）':'はじめる';$('cGo').disabled=!!end;
     $('cStat').innerHTML=end?`監視ゲージ ${S.gauge}%　／　巻き戻し ${S.rewinds}回　／　赤入れの迷い ${S.proofMiss}回　／　合言葉の誤答 ${S.passMiss}回`:'';
     $('box').classList.add('hide');
+    $('cFb').style.display=end?'block':'none';$('cGo').style.display=end?'none':'';
+    if(end){try{localStorage.setItem('lethe_cleared','1')}catch(e){}
+      const sub='『LETHE;RECALL』体験版の感想',body=`■ 良かったところ\n\n\n■ 気になったところ・改善してほしいところ\n\n\n■ プレイした環境（スマホ／PC、ブラウザ）\n\n\n――――\n記録：監視ゲージ ${S.gauge}% ／ 巻き戻し ${S.rewinds}回 ／ 赤入れの迷い ${S.proofMiss}回 ／ 合言葉の誤答 ${S.passMiss}回`;
+      $('cFbMail').href='mailto:letherecall@muse.ai?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);
+      $('cFbCopy').onclick=()=>{const t='letherecall@muse.ai';(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('cFbCopy').textContent='コピーしました'}).catch(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.cfbmail'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);$('cFbCopy').textContent='選択しました'});setTimeout(()=>$('cFbCopy').textContent='アドレスをコピー',2000)}}
     const C=$('chapter');
     if(end){FX.cam({z:(S.cam.z||1)*.94,dur:3500,ease:'inOut'});AU.setAmb({},4000);AU.setBgm(null,{fade:3500})}else{AU.setBgm(null,{fade:1500})}
     FX.letterbox(true);await FX.fade({to:'black',dur:end?2600:1100});if(my!==runId)return;
@@ -2691,7 +2707,7 @@ async function run(){
     if(s.fx)doFx(s.fx);
     // ---- 持続状態
     if(s.bg){if(S.app)await closeApp();setBg(s.bg);await sleep(S.skip?30:500);continue}
-    if(s.cut){setBg(s.cut,false,true);await sleep(S.skip?20:250);continue}
+    if(s.cut){if(s.cut.startsWith('cg_'))markCG(s.cut);setBg(s.cut,false,true);await sleep(S.skip?20:250);continue}
     if(s.hidebox){$('box').classList.add('hide');continue}
     if(s.rsetup){await recallSetup();continue}
     if(s.abgimg!==undefined){const ab=$('abg');if(s.abgimg){ab.style.background=`linear-gradient(rgba(23,21,29,.5),rgba(23,21,29,.8)),url(${ASSET['bg_'+s.abgimg]}) center/cover no-repeat`;ab.style.filter='saturate(.6)'}else{ab.style.background='';ab.style.filter=''}continue}   // 場面内の背景切替（立ち絵は残す）
@@ -2829,8 +2845,8 @@ function openConf(){
 $('cfClose').onclick=()=>layer('settings',false);
 $('fsBtn').onclick=()=>{const el=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else (el.requestFullscreen||el.webkitRequestFullscreen).call(el);try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}catch(e){toast('この環境では全画面にできません')}};
 $('wipeBtn').onclick=e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='もう一度押すと削除';later(()=>{delete b.dataset.arm;b.textContent='セーブデータを全て削除'},2500);return}for(let i=0;i<9;i++)store.del(slotKey(i));b.textContent='削除しました';delete b.dataset.arm};
-const GAL=[['op_thumb.jpg','オープニング','op'],['title3.jpg','タイトル'],['chapter.jpg','章扉'],['cg_river.jpg','増水した川']];
-function openGal(){const g=$('gal');g.innerHTML='';GAL.forEach(it=>{const b=document.createElement('button');if(!it){b.className='lock'}else{b.style.backgroundImage=`url(${AA(it[0])})`;b.innerHTML=`<span>${it[1]}</span>`;b.onclick=it[2]==='op'?async()=>{layer('gallery',false);AU.setBgm(null,{fade:500});await OP.play();titleBgm();$('black').classList.remove('on');layer('gallery',true)}:()=>{$('viewer').querySelector('img').src=AA(it[0]);layer('viewer',true)}}g.appendChild(b)});layer('gallery',true)}
+const GAL=[['op_thumb.jpg','オープニング','op'],['title3.jpg','タイトル'],['chapter.jpg','章扉'],['cg_river.jpg','増水した川',null,'cg_river']];
+function openGal(){const g=$('gal');g.innerHTML='';GAL.forEach(it=>{const b=document.createElement('button');if(!it||(it[3]&&!seenCG(it[3]))){b.className='lock'}else{b.style.backgroundImage=`url(${AA(it[0])})`;b.innerHTML=`<span>${it[1]}</span>`;b.onclick=it[2]==='op'?async()=>{layer('gallery',false);AU.setBgm(null,{fade:500});await OP.play();titleBgm();$('black').classList.remove('on');layer('gallery',true)}:()=>{$('viewer').querySelector('img').src=AA(it[0]);layer('viewer',true)}}g.appendChild(b)});layer('gallery',true)}
 $('gaClose').onclick=()=>layer('gallery',false);$('scClose').onclick=()=>layer('scenes',false);$('viewer').onclick=()=>layer('viewer',false);
 function resetGame(){
   clearTransient();
@@ -2838,7 +2854,7 @@ function resetGame(){
   setGauge(0);S.bg=null;setBg('night',true);chrClearAll(true);FX.cam({z:1,x:0,y:0,dur:0});FX.drift('');FX.focus('none');ENV.reset({});
   $('chatlog').innerHTML='';$('app').className='layer';$('text').textContent='';$('name').className='';$('box').classList.add('hide');
 }
-async function toTitle(){runId++;clearTransient();SNAP=null;$('black').classList.add('on');await rawSleep(450);AU.setAmb({},600);AU.setBgm(null,{fade:600});resetGame();layer('title',true);titleBgm();$('black').classList.remove('on')}
+async function toTitle(){runId++;clearTransient();SNAP=null;$('black').classList.add('on');await rawSleep(450);AU.setAmb({},600);AU.setBgm(null,{fade:600});resetGame();layer('title',true);menuGate();titleBgm();$('black').classList.remove('on')}
 function titleBgm(){AU.setBgm('night',{fade:3000,vol:.6});AU.setAmb({wind:.18},3000)}
 document.querySelectorAll('.hot').forEach(b=>b.onclick=async()=>{
   AU.init();AU.se('sel');const m=b.dataset.m;
@@ -2883,6 +2899,13 @@ async function recallSetup(){
 }
 
 
+
+/* シーン選択は体験版クリア後（または ?dev=1）に解放。一枚絵は見たあとにギャラリーへ */
+function cleared(){try{return localStorage.getItem('lethe_cleared')==='1'}catch(e){return false}}
+const DEV=/[?&]dev=1/.test(location.search);
+function seenCG(k){try{return DEV||JSON.parse(localStorage.getItem('lethe_cg')||'[]').includes(k)}catch(e){return DEV}}
+function markCG(k){try{const a=JSON.parse(localStorage.getItem('lethe_cg')||'[]');if(!a.includes(k)){a.push(k);localStorage.setItem('lethe_cg',JSON.stringify(a))}}catch(e){}}
+function menuGate(){const b=$('mScene');if(b)b.style.display=(DEV||cleared())?'':'none'}
 /* ---- シーン選択（場面の頭から始める） ---- */
 function sceneList(){const out=[];let ch='';SCRIPT.forEach((o,i)=>{if(o.chapter)ch=(o.chapter.no==='Prologue'?'プロローグ':o.chapter.no==='Chapter 00'?'序章':'第'+(+o.chapter.no.replace(/\D/g,''))+'章')+'「'+o.chapter.title+'」';if(o.sec){let j=i;const tx=x=>x.n||x.q||x.inner||x.h||x.m||x.c||x.phone||x.card||x.chapterEnd||x.goto;for(let k=0;k<8&&j>0&&!tx(SCRIPT[j-1]);k++)j--;if(i>0&&j<i&&SCRIPT.slice(j,i).some(x=>x.chapter)){}else j=i;out.push({i:j,ch,t:o.sec})}});return out}
 function sceneState(i){let bg='night',env={},amb={},bgm=null,vol=1;for(let k=0;k<i;k++){const o=SCRIPT[k];if(o.bg)bg=o.bg;if(o.cut)bg=o.cut;if(o.env){env=Object.assign({},env,o.env)}if(o.amb)amb=o.amb;if(o.bgm!==undefined){bgm=o.bgm;vol=o.vol??1}}
@@ -2966,6 +2989,7 @@ const OP=(()=>{
 })();
 
 /* ---- 初期化 ---- */
+setTimeout(()=>{try{menuGate()}catch(e){}},0);
 (function boot(){
   liveInit();
   {ASSET.bg_room_am=ASSET.bg_room;const G={room_am:'brightness(.72) saturate(.6) hue-rotate(-12deg) contrast(.95)',kid_night:'brightness(.92) saturate(.9)',saijo:'brightness(.86) saturate(.6)',diner:'brightness(.86) saturate(.9)',train:'brightness(.92) saturate(.9)',platform:'brightness(.95) saturate(.7) sepia(.15)',lethe:'brightness(.72) saturate(.85) sepia(.28) hue-rotate(-18deg)',cg_river:'none',night:'brightness(.86) saturate(.9)',river:'brightness(.95) saturate(.85) sepia(.12)',sroom:'brightness(.93) saturate(.92)',sroom2:'brightness(.88) saturate(.8)',dusk:'brightness(.92)',room:'brightness(.9) saturate(.85)',office:'brightness(.8) saturate(.72)',shop:'brightness(.9) saturate(.9)',station:'brightness(.68) saturate(.85) sepia(.22) hue-rotate(-14deg)',bookstore:'brightness(.9) saturate(.9)',street:'brightness(.92) saturate(.9)',shrine:'brightness(.95) saturate(.85) sepia(.12)',secret:'brightness(.9) saturate(.65) sepia(.28)'};
