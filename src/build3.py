@@ -17,6 +17,16 @@ for n in os.listdir('.'):
     if n.startswith('f_'): A[n]=enc(n,200,80)
     if n.startswith(('s_','h_')) and n.endswith('.webp'): A[n]=enc(n,640,82)
 h=open('engine3.html').read()
+# 多言語辞書
+import sys as _s;_s.path.insert(0,'/home/claude/i18n');from ui import UI as _UI
+_I={}
+for _k,_l in enumerate(('en','ko')):
+    _sc=json.load(open(f'/home/claude/i18n/script_{_l}.json',encoding='utf8'))
+    _ui={k:v[_k] for k,v in _UI.items()}
+    if _l=='en':
+        _sc={k:v.replace('...','…') for k,v in _sc.items()};_ui={k:v.replace('...','…') if '<' not in v else v for k,v in _ui.items()}
+    _I[_l]={'ui':_ui,'script':_sc}
+h=h.replace('/*__I18N__*/','const I18N='+json.dumps(_I,ensure_ascii=False)+';')
 SFXD={n[:-4]:'data:audio/mpeg;base64,'+base64.b64encode(open('sfx/'+n,'rb').read()).decode() for n in sorted(os.listdir('sfx')) if n.endswith('.mp3')}
 h=h.replace('/*__SFX__*/','const SFXDATA='+json.dumps(SFXD)+';')
 # 背景
@@ -27,6 +37,7 @@ A['bg_cg_river']=enc('cg_river.png',1600,82);A['cg_river.jpg']=A['bg_cg_river']
 import base64 as _b64;A['op.mp4']='data:video/mp4;base64,'+_b64.b64encode(open('op_full.mp4' if EXT else 'op.mp4','rb').read()).decode()
 import base64 as _b
 A['warn_text.png']=enc('warn_text.png',1400,90)
+for _l in ('en','ko'): A[f'warn_text_{_l}.png']=enc(f'warn_text_{_l}.png',1400,90)
 A['logo.png']='data:image/png;base64,'+_b.b64encode(open('logo_s.png','rb').read()).decode()
 
 # キャラクター素材（汎用プレイヤー用）

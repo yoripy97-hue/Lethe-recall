@@ -467,6 +467,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* reduced motion */
 #game.calm .chr.breath{animation:none}
 #game.calm #grain,#game.calm #light{animation:none}
+#tlang{position:absolute;right:2cqw;top:1.6cqw;font-size:1.05cqw;color:rgba(233,223,240,.55);z-index:3;display:flex;gap:.6cqw;align-items:center}
+#tlang button{padding:.3cqw .4cqw;letter-spacing:.08em;color:inherit}#tlang button.on{color:#fff;border-bottom:1px solid rgba(255,255,255,.6)}#tlang i{font-style:normal;opacity:.5}
+html[lang=en] body{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif}
+html[lang=en] .sans{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+html[lang=ko] body{font-family:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;word-break:keep-all}
+html[lang=ko] .sans{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+html[lang=en] #title .hot i{display:none}
+html:not([lang=ja]) #text{letter-spacing:.01em}
 </style>
 </head>
 <body>
@@ -586,6 +594,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <button class="hot" data-m="quit"><b>終了</b><i>EXIT</i></button>
     </nav>
     <div id="tnote" class="sans">体験版 ／ プロローグ〜第1章</div>
+    <div id="tlang" class="sans"><button data-l="ja">日本語</button><i>·</i><button data-l="en">English</button><i>·</i><button data-l="ko">한국어</button></div>
     <div id="tstart" class="sans on"><span>TAP TO START　／　音が出ます</span></div>
   </div>
 
@@ -610,6 +619,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     <div class="row"><label>カメラの動き</label><div class="seg" data-k="motion"><button data-v="1">あり</button><button data-v="0">なし</button></div></div>
     <h4>SYSTEM</h4>
     <div class="row"><label>全画面表示</label><div class="seg"><button id="fsBtn">切り替え</button></div></div>
+    <div class="row"><label>言語 / Language</label><div class="seg" id="langSeg"><button data-l="ja">日本語</button><button data-l="en">English</button><button data-l="ko">한국어</button></div></div>
     <div class="row"><label>データ</label><div class="seg"><button id="wipeBtn">セーブデータを全て削除</button></div></div>
   </div>
   <div id="gallery" class="layer panel">
@@ -632,10 +642,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#e9dff0" stroke-width="1.4"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="18.5" r=".8"/></svg>端末を横向きにしてプレイしてください<button id="rotSkip">このまま続ける</button></div>
 
 <script>
+/*__I18N__*/
+const LANGS=['ja','en','ko'];
+let LANG=(()=>{try{const q=new URLSearchParams(location.search).get('lang');if(LANGS.includes(q)){localStorage.setItem('lethe_lang',q);return q}
+  const s=localStorage.getItem('lethe_lang');if(LANGS.includes(s))return s}catch(e){}
+  const n=((navigator.languages&&navigator.languages[0])||navigator.language||'ja').slice(0,2).toLowerCase();return n==='ja'?'ja':n==='ko'?'ko':'en'})();
+const TD=LANG==='ja'?{}:Object.assign({},(I18N[LANG]||{}).ui,(I18N[LANG]||{}).script);
+function T(s){if(LANG==='ja'||typeof s!=='string')return s;const v=TD[s];return v===undefined?s:v}
+function setLang(l){try{localStorage.setItem('lethe_lang',l)}catch(e){}const u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.toString())}
+document.documentElement.lang=LANG;
+</script>
+<script>
 /*__SCRIPT__*/
 </script>
 <script>
 "use strict";
+/* 多言語：シナリオの文字列を差し替える（話者名・表情名は原文のまま。表示時に T() で訳す） */
+if(LANG!=='ja'){const NK=new Set(['who','name']);
+  const tw=(o,key)=>{if(typeof o==='string')return NK.has(key)?o:T(o);
+    if(Array.isArray(o))return o.map((v,i)=>key==='q'&&i!==1?v:tw(v,i));
+    if(o&&typeof o==='object'){for(const k in o)o[k]=tw(o[k],k);return o}return o};
+  for(let i=0;i<SCRIPT.length;i++)SCRIPT[i]=tw(SCRIPT[i],null)}
+
 /* =========================================================
    基盤
    ========================================================= */
@@ -658,7 +686,7 @@ function clearTimers(){timers.forEach(clearTimeout);timers.clear()}
 function sleep(ms){const id=runId;return new Promise(r=>later(()=>r(id===runId),S.skip?Math.min(ms,40):ms))}
 function rawSleep(ms){return new Promise(r=>setTimeout(r,ms))}
 function layer(id,on){$(id).classList.toggle('on',on)}
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1700)}
+function toast(t){const e=$('toast');e.textContent=T(t);e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1700)}
 function setGauge(v){S.gauge=Math.max(0,Math.min(100,v));document.querySelectorAll('.gf').forEach(g=>g.style.width=S.gauge+'%')}
 function fragToast(t){const e=$('frag');e.querySelector('b').textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');AU.se('chime',{vol:.5})}
 
@@ -913,7 +941,7 @@ function chrClearAll(instant){Object.keys(CH).forEach(n=>{const el=$(CH[n].id);i
    テキスト：場面ごとの速度・余白・句読点の間・行中演出
    ========================================================= */
 let waitRes=null,typingDone=null,innerRes=null;
-function charDelay(ch,base){if('。！？'.includes(ch))return base*9;if('、'.includes(ch))return base*4.5;if(ch==='…')return base*2.2;if(ch==='\n')return base*6;return base}
+function charDelay(ch,base){if('。！？'.includes(ch))return base*9;if('、'.includes(ch))return base*4.5;if(LANG!=='ja'){if('.!?'.includes(ch))return base*7;if(','.includes(ch))return base*3.5}if(ch==='…')return base*2.2;if(ch==='\n')return base*6;return base}
 /* 枠に収まらない文は、句点・読点で区切って複数ページに分ける */
 let _meas=null;
 function pageSplit(text,cls){
@@ -925,7 +953,8 @@ function pageSplit(text,cls){
   _meas.style.cssText=`position:fixed;visibility:hidden;left:-9999px;top:0;width:${tx.clientWidth}px;font:${cs.font};letter-spacing:${cs.letterSpacing};line-height:${cs.lineHeight};white-space:pre-wrap`;
   const fits=t=>{_meas.textContent=t;return _meas.scrollHeight<=max};
   if(fits(text))return[text];
-  const pack=(parts)=>{const out=[];let cur='';for(const p of parts){if(fits(cur+p)){cur+=p;continue}if(cur)out.push(cur);if(fits(p)){cur=p}else{const sub=p.split(/(?<=[、，])/);if(sub.length>1){const r=pack(sub);cur=r.pop();out.push(...r)}else{let a='';for(const ch of p){if(!fits(a+ch)){out.push(a);a=''}a+=ch}cur=a}}}if(cur)out.push(cur);return out};
+  const pack=(parts)=>{const out=[];let cur='';for(const p of parts){if(fits(cur+p)){cur+=p;continue}if(cur)out.push(cur);if(fits(p)){cur=p}else{const sub=p.split(LANG==='ja'?/(?<=[、，])/:/(?<=[,、，])(?=\s)/);if(sub.length>1){const r=pack(sub);cur=r.pop();out.push(...r)}else{let a='';for(const ch of (LANG==='ja'?[...p]:p.split(/(?<=\s)/))){if(a&&!fits(a+ch)){out.push(a);a=''}a+=ch}cur=a}}}if(cur)out.push(cur);return out};
+  if(LANG!=='ja')return pack(text.split(/(?<=[.!?…”」』])(?=\s)/)).map(s=>s.trim()).filter(Boolean);
   return pack(text.split(/(?<=[。！？!?」』…])(?=[^」』。、])/));
 }
 async function say(name,text,o={}){
@@ -937,7 +966,7 @@ async function sayPage(name,text,{cls='',nameCls='',spd,pre,at,nolog}={}){
   const my=runId;
   if(pre&&!S.skip){$('next').classList.remove('on');await sleep(pre);if(my!==runId)return}
   const nm=$('name'),tx=$('text');$('box').classList.remove('hide');
-  nm.textContent=name||'';nm.className=(name?'on ':'')+nameCls;
+  nm.textContent=T(name)||'';nm.className=(name?'on ':'')+nameCls;
   tx.className=cls;tx.innerHTML='';$('next').classList.remove('on');
   if(!nolog){S.log.push({name:name||'',text});S.lastText=text}
   const spans=[...text].map(ch=>{const s=document.createElement('span');s.textContent=ch;tx.appendChild(s);return s});
@@ -968,7 +997,7 @@ function stopSkip(){if(S.skip)setSkip(false)}
 $('bAuto').onclick=()=>{S.auto=!S.auto;stopSkip();$('bAuto').classList.toggle('act',S.auto);if(S.auto&&waitRes)waitRes()};
 $('bSkip').onclick=()=>setSkip(!S.skip);
 $('bLog').onclick=openLog;$('bSave').onclick=()=>openSL('save');$('bLoad').onclick=()=>openSL('load');$('bConf').onclick=openConf;
-function openLog(){$('loglist').innerHTML=S.log.map(l=>`<div><b>${esc(l.name||'　')}</b>${esc(l.text).replace(/\n/g,' ')}</div>`).join('');layer('log',true);$('loglist').scrollTop=1e9}
+function openLog(){$('loglist').innerHTML=S.log.map(l=>`<div><b>${esc(T(l.name)||'　')}</b>${esc(l.text).replace(/\n/g,' ')}</div>`).join('');layer('log',true);$('loglist').scrollTop=1e9}
 $('logClose').onclick=()=>layer('log',false);
 
 /* =========================================================
@@ -980,10 +1009,10 @@ function cscroll(){const l=$('chatlog');l.scrollTop=l.scrollHeight}
 function addSep(t){const d=document.createElement('div');d.className='csep';d.textContent='── '+t+' ──';$('chatlog').appendChild(d);cscroll()}
 function avFile(k){return k[0]==='@'?k.slice(1):'f_'+k+'.jpg'}
 function avatar(k){if(k){$('aavatar').style.backgroundImage=`url(${AA(avFile(k))})`;$('aavatar').style.backgroundPosition=k[0]==='@'?'center 18%':'';$('aavatar').style.backgroundSize=k[0]==='@'?'180%':'';$('aavatar').dataset.k=k}}
-function setDark(d){S.dark=!!d;$('app').classList.toggle('dark',S.dark);$('astatus').textContent=S.dark?'不明な接続':'オンライン'}
+function setDark(d){S.dark=!!d;$('app').classList.toggle('dark',S.dark);$('astatus').textContent=T(S.dark?'不明な接続':'オンライン')}
 function openAppUI(app,name,instant){
   S.app=app;const A=$('app');A.className='layer on '+app+(RC?' rlive':'')+(instant||S.skip?'':' boot');later(()=>A.classList.remove('boot'),800);
-  S.appName=app==='recall'?'栞':(name||'栞');$('aname').textContent=app==='recall'?'栞（リコール）':S.appName+(S.group?'（3）':'');
+  S.appName=app==='recall'?'栞':(name||'栞');$('aname').textContent=app==='recall'?T('栞（リコール）'):T(S.appName)+(S.group?(LANG==='ja'?'（3）':' (3)'):'');
   rcSync();if(app==='msg')avatar(S.group?'bisho':(S.appName==='葉月'?'hz_egao':'bisho'));setDark(S.dark);$('box').classList.add('hide');
 }
 async function closeApp(mode){{const ab=$('abg');ab.style.background='';ab.style.filter=''}
@@ -991,10 +1020,10 @@ async function closeApp(mode){{const ab=$('abg');ab.style.background='';ab.style
   if(mode==='down'&&!S.skip){A.classList.add('down');await sleep(700)}
   A.className='layer'+(RC?' rlive':'');S.app=null;$('ain').classList.remove('caret');rcSync();
 }
-function markRead(){if(S.noRead)return;document.querySelectorAll('#chatlog .cm.me .tm:not(.r)').forEach(t=>{t.classList.add('r');t.insertAdjacentHTML('afterbegin','<span class="rd">既読</span>')})}
+function markRead(){if(S.noRead)return;document.querySelectorAll('#chatlog .cm.me .tm:not(.r)').forEach(t=>{t.classList.add('r');t.insertAdjacentHTML('afterbegin','<span class="rd">'+T('既読')+'</span>')})}
 async function ctyping(len,ghost){
   if(S.skip)return;const t=document.createElement('div');t.className='ctyping';
-  t.innerHTML=ghost?'<span style="color:#ff8f95;letter-spacing:.2em" class="blink">受信中…</span>':'<span class="dots"><i></i><i></i><i></i></span>';
+  t.innerHTML=ghost?`<span style="color:#ff8f95;letter-spacing:.2em" class="blink">${T('受信中…')}</span>`:'<span class="dots"><i></i><i></i><i></i></span>';
   $('chatlog').appendChild(t);cscroll();
   const base=S.app==='recall'?380:650;
   await sleep(Math.min(2200,base+len*(S.app==='recall'?26:48))*CFG.chat);t.remove();
@@ -1008,12 +1037,12 @@ async function chat(kind,text,f,old,whoOv){
     await ctyping(text.length,false)}
     el=document.createElement('div');el.className='cm';
     const av=whoOv?(WHO_AV[whoOv]||'bisho'):($('aavatar').dataset.k||'bisho');
-    const af=avFile(av),who=whoOv||(S.group?'栞':(S.appName||'栞'));el.innerHTML=`<span class="av" data-f="${af}" style="background-image:url(${AA(af)});${av[0]==='@'?'background-size:180%;background-position:center 18%':''}"></span><div><div class="who">${esc(who)}</div><div class="row2"><div class="bub">${esc(text)}</div><span class="tm">${tstamp()}</span></div></div>`;
+    const af=avFile(av),who=whoOv||(S.group?'栞':(S.appName||'栞'));el.innerHTML=`<span class="av" data-f="${af}" style="background-image:url(${AA(af)});${av[0]==='@'?'background-size:180%;background-position:center 18%':''}"></span><div><div class="who">${esc(T(who))}</div><div class="row2"><div class="bub">${esc(text)}</div><span class="tm">${tstamp()}</span></div></div>`;
     S.log.push({name:who,text});if(old){S.lastText=text;L.appendChild(el);cscroll();await sleep(S.skip?30:260);return}AU.se(S.app==='recall'?'rrecv':'recv',{vol:.6});if(S.app==='recall')rcSay(text,f);
   }else if(kind==='me'&&old){
-    el=document.createElement('div');el.className='cm me';el.innerHTML=`<div class="bub">${esc(text)}</div><span class="tm r"><span class="rd">既読</span>${tstamp()}</span>`;S.log.push({name:'湊',text});L.appendChild(el);cscroll();await sleep(S.skip?30:260);return;
+    el=document.createElement('div');el.className='cm me';el.innerHTML=`<div class="bub">${esc(text)}</div><span class="tm r"><span class="rd">${T('既読')}</span>${tstamp()}</span>`;S.log.push({name:'湊',text});L.appendChild(el);cscroll();await sleep(S.skip?30:260);return;
   }else if(kind==='me'){
-    el=document.createElement('div');el.className='cm me sending';el.innerHTML=`<div class="bub">${esc(text)}</div><span class="tm">送信中</span>`;S.log.push({name:'湊',text});
+    el=document.createElement('div');el.className='cm me sending';el.innerHTML=`<div class="bub">${esc(text)}</div><span class="tm">${T('送信中')}</span>`;S.log.push({name:'湊',text});
     L.appendChild(el);cscroll();AU.se(S.app==='recall'?'rsend':'send',{vol:.6});
     await sleep(S.app==='recall'?160:380);el.classList.remove('sending');el.querySelector('.tm').textContent=tstamp();S.lastText=text;
     await sleep(380*CFG.chat);return;
@@ -1039,8 +1068,8 @@ function notify(o){
   return new Promise(res=>{
     stopSkip();const N=$('notify'),my=runId;
     N.className=o.app==='recall'?'sans recall on':'sans on';
-    $('nTitle').textContent=o.app==='recall'?'Recall':(o.group?'グループ「'+o.name+'」':'メッセージ　'+(o.name||''));
-    $('nSub').textContent=o.app==='recall'?'新着 ── タップして開く':'1件の新着 ── タップして開く';
+    $('nTitle').textContent=o.app==='recall'?'Recall':(o.group?(LANG==='en'?'Group "'+T(o.name)+'"':LANG==='ko'?'그룹 「'+T(o.name)+'」':'グループ「'+o.name+'」'):T('メッセージ')+'　'+T(o.name||''));
+    $('nSub').textContent=T(o.app==='recall'?'新着 ── タップして開く':'1件の新着 ── タップして開く');
     $('box').classList.add('hide');chrDimAll();
     const buzz=()=>{if(my!==runId)return;if(CFG.shake)$('view').animate([{transform:'none'},{transform:`translateX(${-.22*CFG.shake}cqw)`},{transform:`translateX(${.22*CFG.shake}cqw)`},{transform:'none'}],{duration:180,iterations:3})};
     const ding=()=>{buzz();if(o.app==='recall')AU.se('r_notify');else{AU.se('vibe');AU.se('notify',{vol:.8})}};ding();
@@ -1055,16 +1084,16 @@ function choice(opts){
   stopSkip();
   if(S.app)return new Promise(res=>{
     const o=$('aopts');o.innerHTML='';
-    opts.forEach(op=>{const b=document.createElement('button');b.className='ropt';b.textContent=op.t.replace(/^「|」$/g,'');
+    opts.forEach(op=>{const b=document.createElement('button');b.className='ropt';b.textContent=op.t.replace(/^[「“"]|[」”"]$/g,'');
       b.onclick=async e=>{e.stopPropagation();o.innerHTML='';AU.se('sel');if(op.g)setGauge(S.gauge+op.g);
-        if(op.t.startsWith('（'))await chat('inner',op.t);else await chat('me',op.t.replace(/^「|」$/g,''));
+        if(/^[（(]/.test(op.t))await chat('inner',op.t);else await chat('me',op.t.replace(/^[「“"]|[」”"]$/g,''));
         if(S.gauge>=100){await rewind();res('rewind');return}S.idx=S.label[op.go];res()};o.appendChild(b)});cscroll();
   });
   return new Promise(res=>{
     const c=$('choices');c.innerHTML='';chrDimAll();
     opts.forEach(op=>{const b=document.createElement('button');b.className='opt';b.textContent=op.t;
       b.onclick=async()=>{c.classList.remove('on');c.innerHTML='';AU.se('sel');if(op.g)setGauge(S.gauge+op.g);
-        const inner=op.t.startsWith('（');await say(inner?'':'湊',inner?op.t:op.t.replace(/^「|」$/g,''),{nameCls:'me',cls:inner?'inner':''});
+        const inner=/^[（(]/.test(op.t);await say(inner?'':'湊',inner?op.t:op.t.replace(/^[「“"]|[」”"]$/g,''),{nameCls:'me',cls:inner?'inner':''});
         if(S.gauge>=100){await rewind();res('rewind');return}S.idx=S.label[op.go];res()};c.appendChild(b)});
     c.classList.add('on');
   });
@@ -1093,8 +1122,8 @@ async function anomaly(kind){
 function breakUI(on){
   const A=$('app');A.classList.toggle('broken',on);
   document.querySelectorAll('.nav span').forEach(s=>{if(on){s.dataset.o=s.dataset.o||s.textContent;s.textContent=[...s.dataset.o].map(c=>Math.random()<.6?'▓▒░█'[Math.floor(Math.random()*4)]:c).join('')}else if(s.dataset.o)s.textContent=s.dataset.o});
-  $('aname').textContent=on?'栞（リ̷コ̸ー̵ル）':'栞（リコール）';$('astatus').textContent=on?'──':(S.dark?'不明な接続':'オンライン');
-  $('ain').placeholder=on?'■■■■■■':'メッセージを入力…';
+  $('aname').textContent=T(on?'栞（リ̷コ̸ー̵ル）':'栞（リコール）');$('astatus').textContent=on?'──':T(S.dark?'不明な接続':'オンライン');
+  $('ain').placeholder=on?'■■■■■■':T('メッセージを入力…');
 }
 const CL={timers:[]};
 async function climax(phase){
@@ -1170,7 +1199,7 @@ async function warnSeq(text){
   document.querySelectorAll('.bleed').forEach(e=>e.remove());
   /* 暗転（無音） */
   AU.seStop('heart');AU.silence(true,20);alive=false;GL.stop();
-  const B=document.createElement('div');B.id='wblack';B.innerHTML=`<img alt="" src="${AA('warn_text.png')}"><div class="tap">TAP</div>`;A.appendChild(B);B.classList.add('on');
+  const B=document.createElement('div');B.id='wblack';B.innerHTML=`<img alt="" src="${AA(LANG==='ja'?'warn_text.png':'warn_text_'+LANG+'.png')}"><div class="tap">TAP</div>`;A.appendChild(B);B.classList.add('on');
   sn.remove();W.remove();if(mz){mz.remove();src.style.opacity=''}
   await sleep(1700);
   const img=B.querySelector('img');img.classList.add('v');AU.se('chime_me',{vol:.6});
@@ -1210,33 +1239,42 @@ async function rewind(){ /* 巻き戻し：チャットが逆再生され、時�
   items.forEach((el,i)=>later(()=>{el.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-2cqw)'}],{duration:220,fill:'forwards'})},i*90));
   const tms=[...document.querySelectorAll('#chatlog .tm')];let c=S.clock;const iv=setInterval(()=>{c-=7;tms.forEach(t=>t.textContent=String(Math.floor((c+1440)/60)%24).padStart(2,'0')+':'+String(((c%60)+60)%60).padStart(2,'0'))},60);
   await sleep(Math.min(2200,items.length*90+400));clearInterval(iv);
-  $('rwtext').innerHTML='不整合を検出しました<br>記憶を整理しています……';layer('rewind',true);
+  $('rwtext').innerHTML=T('不整合を検出しました<br>記憶を整理しています……');layer('rewind',true);
   $('rwbar').style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>$('rwbar').style.width='100%'));
   await sleep(2700);if(my!==runId)return;
   await closeApp();$('chatlog').innerHTML='';setDark(false);setGauge(0);layer('rewind',false);
   S.idx=S.label['ch1'];setBg('night',true);AU.setAmb({rain:.5,room:.2},800);ENV.reset({rain:.7});
-  await say('','……前にも、同じ夜を過ごした気がする。\nあまり踏み込みすぎると、何かに気づかれる。',{cls:'inner',spd:45,pre:800});
+  await say('',T('……前にも、同じ夜を過ごした気がする。\nあまり踏み込みすぎると、何かに気づかれる。'),{cls:'inner',spd:45,pre:800});
   run();
 }
 
 /* =========================================================
    校正（ゆるい判定＋段階ヒント）
    ========================================================= */
-const PROOF=[
+const PROOF_JA=[
  {who:'p.42',segs:['祖母が','この港町に','嫁いできたのは、',{t:'昭和三十八年の',key:'y1'},'春だった。']},
  {who:'p.116',segs:['灯台の銘板には、','「竣工　',{t:'昭和四十一年」と',key:'y2'},'刻まれている。']},
  {who:'p.312',line:'lie',segs:['「あの灯台はね、',{t:'私がお嫁に来た年に',core:1},'建ったのよ」']},
  {who:'p.313',segs:['祖母は','そう言って、','海のほうを','見た。']}];
-function proof(){
+const PROOF_L={
+ en:[{who:'p.42',segs:['My grandmother ','married into ','this port town ',{t:'in the spring of 1963.',key:'y1',m:'1963'}]},
+  {who:'p.116',segs:['The lighthouse plaque ','is engraved ',{t:'“Completed 1966.”',key:'y2',m:'1966'}]},
+  {who:'p.312',line:'lie',segs:['“That lighthouse, you know, ','went up ',{t:'the year I married in,”',core:1}]},
+  {who:'p.313',segs:['Grandmother said, ','looking ','out ','to sea.']}],
+ ko:[{who:'p.42',segs:['할머니가 ','이 항구 마을로 ','시집온 것은 ',{t:'1963년 ',key:'y1',m:'1963년'},'봄이었다.']},
+  {who:'p.116',segs:['등대 명판에는 ','「준공 ',{t:'1966년」이라고 ',key:'y2',m:'1966년'},'새겨져 있다.']},
+  {who:'p.312',line:'lie',segs:['「저 등대는 말이야, ',{t:'내가 시집온 해에 ',core:1},'세워졌단다」']},
+  {who:'p.313',segs:['할머니는 ','그렇게 말하며 ','바다 쪽을 ','보았다.']}]};
+function proof(){const PROOF=PROOF_L[LANG]||PROOF_JA;
   return new Promise(res=>{
     stopSkip();layer('proof',true);$('box').classList.add('hide');
     const G=$('pguide');let found=false;
-    G.innerHTML='祖母の話に、どこか食い違うところがある。<br><br><span class="pen">おかしいと思う箇所をタップ</span>して赤を入れる。<br><small style="color:#a99">年号と台詞を見比べてみよう</small>';
+    G.innerHTML=T('祖母の話に、どこか食い違うところがある。<br><br><span class="pen">おかしいと思う箇所をタップ</span>して赤を入れる。<br><small style="color:#a99">年号と台詞を見比べてみよう</small>');
     const rows=$('rows');rows.innerHTML='';
     const done=()=>{found=true;AU.se('pen_w');
-      const c=rows.querySelector('[data-core]');c.dataset.fix='記憶違い？ 要確認';c.classList.add('hit');
+      const c=rows.querySelector('[data-core]');c.dataset.fix=T('記憶違い？ 要確認');c.classList.add('hit');
       rows.querySelectorAll('[data-key]').forEach(x=>x.classList.add('mark'));rows.querySelectorAll('.prow').forEach(x=>x.classList.remove('glow'));
-      G.innerHTML='<span class="pen">鉛筆：</span>昭和三十八年に嫁ぎ、灯台は昭和四十一年竣工。三年ずれている。<br>祖母の記憶違いとして意図的であれば、このままで。<br><br>記憶違いを、間違いとして直していいのかどうか。<br>それを決めるのは、校正者ではなく作者の仕事だ。<br><br><button class="pnext">▸ 続ける</button>';
+      G.innerHTML=T('<span class="pen">鉛筆：</span>昭和三十八年に嫁ぎ、灯台は昭和四十一年竣工。三年ずれている。<br>祖母の記憶違いとして意図的であれば、このままで。<br><br>記憶違いを、間違いとして直していいのかどうか。<br>それを決めるのは、校正者ではなく作者の仕事だ。<br><br><button class="pnext">▸ 続ける</button>');
       G.querySelector('.pnext').onclick=()=>{AU.se('page');layer('proof',false);res()}};
     PROOF.forEach(r=>{const row=document.createElement('div');row.className='prow';row.innerHTML=`<span class="who">${r.who}</span>`;const body=document.createElement('span');
       r.segs.forEach(sg=>{const o=typeof sg==='string'?{t:sg}:sg;const s=document.createElement('span');s.className='pseg';s.textContent=o.t;
@@ -1244,12 +1282,12 @@ function proof(){
         s.onclick=()=>{if(found)return;
           if(r.line==='lie'){done();return}
           if(o.key){AU.se('pen',{vol:.5});s.classList.add('mark');const both=rows.querySelectorAll('[data-key].mark').length;
-            G.innerHTML=`「<span class="pen">${o.t.replace(/[「」と の]/g,'')}</span>」に印を付けた。<br><br>${both>=2?'二つの年号は、三年離れている。<br>この三年と矛盾する台詞が、どこかにあるはずだ。':'この年号と食い違う記述が、どこかにあるはずだ。'}`;
+            G.innerHTML=(LANG==='en'?`Marked “<span class="pen">${o.m}</span>.”`:LANG==='ko'?`「<span class="pen">${o.m}</span>」에 표시를 했다.`:`「<span class="pen">${o.t.replace(/[「」と の]/g,'')}</span>」に印を付けた。`)+'<br><br>'+T(both>=2?'二つの年号は、三年離れている。<br>この三年と矛盾する台詞が、どこかにあるはずだ。':'この年号と食い違う記述が、どこかにあるはずだ。');
             if(both>=2)rows.querySelectorAll('.prow')[2].classList.add('glow');return}
           S.proofMiss++;s.classList.remove('ng');void s.offsetWidth;s.classList.add('ng');AU.se('tick');
-          if(S.proofMiss===1)G.innerHTML='ここは問題なさそうだ。<br><br><span class="pen">ヒント：</span>年号が二つ出てくる。それぞれ何の年だろう。';
-          else if(S.proofMiss===2){G.innerHTML='ここも合っている。<br><br><span class="pen">ヒント：</span>祖母が嫁いだ年と、灯台が建った年。<br>祖母はこの二つを、どう言っている？';rows.querySelectorAll('[data-key]').forEach(x=>x.classList.add('mark'))}
-          else{G.innerHTML='<span class="pen">ヒント：</span>光っている行の、祖母の台詞を見て。';rows.querySelectorAll('.prow')[2].classList.add('glow')}
+          if(S.proofMiss===1)G.innerHTML=T('ここは問題なさそうだ。<br><br><span class="pen">ヒント：</span>年号が二つ出てくる。それぞれ何の年だろう。');
+          else if(S.proofMiss===2){G.innerHTML=T('ここも合っている。<br><br><span class="pen">ヒント：</span>祖母が嫁いだ年と、灯台が建った年。<br>祖母はこの二つを、どう言っている？');rows.querySelectorAll('[data-key]').forEach(x=>x.classList.add('mark'))}
+          else{G.innerHTML=T('<span class="pen">ヒント：</span>光っている行の、祖母の台詞を見て。');rows.querySelectorAll('.prow')[2].classList.add('glow')}
         };body.appendChild(s)});row.appendChild(body);rows.appendChild(row)});
   });
 }
@@ -1260,21 +1298,24 @@ function proof(){
 function norm(s){return s.normalize('NFKC').replace(/[\s「」『』、。,.!！?？…・〜~]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/向こう|向う/g,'むこう').replace(/岸/g,'ぎし').replace(/夏/g,'なつ')}
 function openMemo(){const L=$('memolist');L.innerHTML='';
   S.frags.forEach(f=>{const b=document.createElement('button');b.className='mfr';b.innerHTML=`<b>${esc(f[0])}</b><small>${esc(f[1])}</small>`;
-    b.onclick=()=>{$('ain').value=f[0].replace(/^……/,'');layer('memo',false);AU.se('sel');$('ain').focus()};L.appendChild(b)});
-  if(!S.frags.length)L.innerHTML='<p style="color:#8f84a0;font-size:1.3cqw">まだ何も思い出せない。</p>';layer('memo',true)}
+    b.onclick=()=>{$('ain').value=f[0].replace(/^(……|…|\.\.\.)/,'');layer('memo',false);AU.se('sel');$('ain').focus()};L.appendChild(b)});
+  if(!S.frags.length)L.innerHTML='<p style="color:#8f84a0;font-size:1.3cqw">'+T('まだ何も思い出せない。')+'</p>';layer('memo',true)}
 $('memoClose').onclick=()=>layer('memo',false);
 $('amemo').onclick=e=>{e.stopPropagation();$('amemo').classList.remove('pulse');openMemo()};
 function pass(){
   return new Promise(res=>{
     stopSkip();const ain=$('ain'),as=$('asend');$('amemo').classList.add('on');if(S.passMiss>=2)$('amemo').classList.add('pulse');
-    ain.disabled=false;as.disabled=false;ain.value='';ain.classList.add('active');ain.placeholder='あの一行を、打つ';later(()=>ain.focus(),120);
+    ain.disabled=false;as.disabled=false;ain.value='';ain.classList.add('active');ain.placeholder=T('あの一行を、打つ');later(()=>ain.focus(),120);
     const send=async()=>{const v=ain.value.trim();if(!v)return;
-      ain.disabled=true;as.disabled=true;ain.classList.remove('active');ain.value='';ain.placeholder='メッセージを入力…';
+      ain.disabled=true;as.disabled=true;ain.classList.remove('active');ain.value='';ain.placeholder=T('メッセージを入力…');
       const nv=norm(v).replace(/が/g,'は').replace(/にもなつ/,'になつ').replace(/には/,'に');
-      if(/むこうぎし.*なつ/.test(nv)){$('amemo').classList.remove('on','pulse');S.noRead=true;await chat('me',v);res();return}
+      const lv=v.toLowerCase().replace(/[\s"“”'’.,!?…\-]/g,'');
+      const hitA=LANG==='en'?/otherside|farside|othershore|farbank|otherbank|acrosstheriver/.test(lv):LANG==='ko'?/건너편|맞은편|저편|강건너|건너/.test(lv):/むこうぎし/.test(nv);
+      const hitB=LANG==='en'?/summer/.test(lv):LANG==='ko'?/여름/.test(lv):/なつ/.test(nv);
+      if(hitA&&hitB&&(LANG!=='ja'||/むこうぎし.*なつ/.test(nv))){$('amemo').classList.remove('on','pulse');S.noRead=true;await chat('me',v);res();return}
       await chat('me',v);
-      S.passMiss++;const near=/むこうぎし|なつ/.test(nv);await chat('her',near?'近い　でも　何か足りない':(S.passMiss<2?'そんなのだっけ':'もっと短かった気がする　一行だけの'),'konwaku');
-      if(S.passMiss>=2)await chat('inner','十二の夏。スタンドライトの下で、一時間かけて書いた、たった一行。\n――思い出せないなら、記憶をたどればいい。');
+      S.passMiss++;const near=hitA||hitB;await chat('her',T(near?'近い　でも　何か足りない':(S.passMiss<2?'そんなのだっけ':'もっと短かった気がする　一行だけの')),'konwaku');
+      if(S.passMiss>=2)await chat('inner',T('十二の夏。スタンドライトの下で、一時間かけて書いた、たった一行。\n――思い出せないなら、記憶をたどればいい。'));
       pass().then(res)};
     as.onclick=e=>{e.stopPropagation();send()};ain.onclick=e=>e.stopPropagation();
     ain.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()};
@@ -1284,19 +1325,27 @@ function pass(){
 /* =========================================================
    章扉：シネマティック・トランジション
    ========================================================= */
+
+function statLine(sep){const g=S.gauge,r=S.rewinds,p=S.proofMiss,m=S.passMiss;
+  if(LANG==='en')return `Watch gauge ${g}%${sep}Rewinds: ${r}${sep}Proofing misses: ${p}${sep}Passphrase misses: ${m}`;
+  if(LANG==='ko')return `감시 게이지 ${g}%${sep}되감기 ${r}회${sep}교정 헤맴 ${p}회${sep}암호 오답 ${m}회`;
+  return `監視ゲージ ${g}%${sep}巻き戻し ${r}回${sep}赤入れの迷い ${p}回${sep}合言葉の誤答 ${m}回`}
+const FB={ja:{sub:'『LETHE;RECALL』体験版の感想',body:'■ 良かったところ\n\n\n■ 気になったところ・改善してほしいところ\n\n\n■ プレイした環境（スマホ／PC、ブラウザ）\n\n\n――――\n記録：'},
+ en:{sub:'LETHE;RECALL demo feedback',body:'■ What you liked\n\n\n■ What bothered you / what could be improved\n\n\n■ How you played (phone / PC, browser)\n\n\n――――\nLanguage: English\nStats: '},
+ ko:{sub:'『LETHE;RECALL』 체험판 감상',body:'■ 좋았던 점\n\n\n■ 신경 쓰인 점・개선했으면 하는 점\n\n\n■ 플레이 환경(스마트폰／PC, 브라우저)\n\n\n――――\n언어: 한국어\n기록: '}};
 function chapterCard(o,end){
   return new Promise(async res=>{
     stopSkip();S.auto=false;$('bAuto').classList.remove('act');const my=runId;
     S.chapter=o.no+'　'+o.title;
     $('cNo').textContent=o.no;$('cTi').textContent=o.title;$('cEnd').style.display=end?'block':'none';
-    $('cGo').textContent=end?'次の章へ（製品版）':'はじめる';$('cGo').disabled=!!end;
-    $('cStat').innerHTML=end?`監視ゲージ ${S.gauge}%　／　巻き戻し ${S.rewinds}回　／　赤入れの迷い ${S.proofMiss}回　／　合言葉の誤答 ${S.passMiss}回`:'';
+    $('cGo').textContent=T(end?'次の章へ（製品版）':'はじめる');$('cGo').disabled=!!end;
+    $('cStat').innerHTML=end?statLine('　／　'):'';
     $('box').classList.add('hide');
     $('cFb').style.display=end?'block':'none';$('cGo').style.display=end?'none':'';
     if(end){try{localStorage.setItem('lethe_cleared','1')}catch(e){}
-      const sub='『LETHE;RECALL』体験版の感想',body=`■ 良かったところ\n\n\n■ 気になったところ・改善してほしいところ\n\n\n■ プレイした環境（スマホ／PC、ブラウザ）\n\n\n――――\n記録：監視ゲージ ${S.gauge}% ／ 巻き戻し ${S.rewinds}回 ／ 赤入れの迷い ${S.proofMiss}回 ／ 合言葉の誤答 ${S.passMiss}回`;
+      const sub=FB[LANG].sub,body=FB[LANG].body+statLine(' ／ ');
       $('cFbMail').href='mailto:letherecall@muse.ai?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);
-      $('cFbCopy').onclick=()=>{const t='letherecall@muse.ai';(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('cFbCopy').textContent='コピーしました'}).catch(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.cfbmail'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);$('cFbCopy').textContent='選択しました'});setTimeout(()=>$('cFbCopy').textContent='アドレスをコピー',2000)}}
+      $('cFbCopy').onclick=()=>{const t='letherecall@muse.ai';(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('cFbCopy').textContent=T('コピーしました')}).catch(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.cfbmail'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);$('cFbCopy').textContent=T('選択しました')});setTimeout(()=>$('cFbCopy').textContent=T('アドレスをコピー'),2000)}}
     const C=$('chapter');
     if(end){FX.cam({z:(S.cam.z||1)*.94,dur:3500,ease:'inOut'});AU.setAmb({},4000);AU.setBgm(null,{fade:3500})}else{AU.setBgm(null,{fade:1500})}
     FX.letterbox(true);await FX.fade({to:'black',dur:end?2600:1100});if(my!==runId)return;
@@ -1415,7 +1464,7 @@ function thumbFor(d){return d.app==='recall'?'recall_bg.jpg':''}
 function bgColor(d){return {station:'#3b3452',shop:'#8f7b75',sroom2:'#463a52',night:'#2c2236',river:'#8f9a80',dusk:'#8a6688',office:'#3a3640',room:'#5a4a56',sroom:'#6a4c70'}[d.bg]||'#2a2234'}
 let slMode='save';
 function openSL(mode){
-  slMode=mode;$('slTitle').textContent=mode==='save'?'SAVE':'LOAD';$('slSub').textContent=mode==='save'?'セーブする枠を選んでください':'ロードするデータを選んでください';
+  slMode=mode;$('slTitle').textContent=mode==='save'?'SAVE':'LOAD';$('slSub').textContent=T(mode==='save'?'セーブする枠を選んでください':'ロードするデータを選んでください');
   const box=$('slots');box.innerHTML='';
   for(let i=0;i<9;i++){
     const d=store.get(slotKey(i),null);const b=document.createElement('button');b.className='slot'+(d?'':' empty');
@@ -1424,7 +1473,7 @@ function openSL(mode){
     b.onclick=()=>{AU.se('sel');
       if(slMode==='save'){
         if(!SNAP)return toast('ここではセーブできません');
-        if(d&&!b.dataset.arm){b.dataset.arm=1;b.querySelector('.ch').textContent='もう一度押すと上書きします';later(()=>{delete b.dataset.arm},2500);return}
+        if(d&&!b.dataset.arm){b.dataset.arm=1;b.querySelector('.ch').textContent=T('もう一度押すと上書きします');later(()=>{delete b.dataset.arm},2500);return}
         const ok=store.set(slotKey(i),{snap:SNAP,time:new Date().toLocaleString('ja-JP',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),ts:Date.now()});
         toast(ok?'セーブしました':'このブラウザではセーブできません');openSL('save');
       }else{if(!d)return;layer('saveload',false);loadSnap(d.snap)}
@@ -1443,7 +1492,7 @@ function clearTransient(){
   $('choices').classList.remove('on');$('choices').innerHTML='';$('aopts').innerHTML='';
   $('amemo').classList.remove('on','pulse');['memo','proof','log','rewind','gallery','settings','chapter','saveload'].forEach(l=>layer(l,false));
   $('chapter').classList.remove('show','out');FX.letterbox(false);
-  const ain=$('ain');ain.disabled=true;$('asend').disabled=true;ain.classList.remove('active','caret');ain.placeholder='メッセージを入力…';
+  const ain=$('ain');ain.disabled=true;$('asend').disabled=true;ain.classList.remove('active','caret');ain.placeholder=T('メッセージを入力…');
   $('fade').style.transition='none';$('fade').style.opacity=0;$('black').classList.remove('on','cut');
 }
 async function loadSnap(d){
@@ -1474,9 +1523,9 @@ function openConf(){
 }
 $('cfClose').onclick=()=>layer('settings',false);
 $('fsBtn').onclick=()=>{const el=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else (el.requestFullscreen||el.webkitRequestFullscreen).call(el);try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}catch(e){toast('この環境では全画面にできません')}};
-$('wipeBtn').onclick=e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='もう一度押すと削除';later(()=>{delete b.dataset.arm;b.textContent='セーブデータを全て削除'},2500);return}for(let i=0;i<9;i++)store.del(slotKey(i));b.textContent='削除しました';delete b.dataset.arm};
+$('wipeBtn').onclick=e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm=1;b.textContent=T('もう一度押すと削除');later(()=>{delete b.dataset.arm;b.textContent=T('セーブデータを全て削除')},2500);return}for(let i=0;i<9;i++)store.del(slotKey(i));b.textContent=T('削除しました');delete b.dataset.arm};
 const GAL=[['op_thumb.jpg','オープニング','op'],['title3.jpg','タイトル'],['chapter.jpg','章扉'],['cg_river.jpg','増水した川',null,'cg_river']];
-function openGal(){const g=$('gal');g.innerHTML='';GAL.forEach(it=>{const b=document.createElement('button');if(!it||(it[3]&&!seenCG(it[3]))){b.className='lock'}else{b.style.backgroundImage=`url(${AA(it[0])})`;b.innerHTML=`<span>${it[1]}</span>`;b.onclick=it[2]==='op'?async()=>{layer('gallery',false);AU.setBgm(null,{fade:500});await OP.play();titleBgm();$('black').classList.remove('on');layer('gallery',true)}:()=>{$('viewer').querySelector('img').src=AA(it[0]);layer('viewer',true)}}g.appendChild(b)});layer('gallery',true)}
+function openGal(){const g=$('gal');g.innerHTML='';GAL.forEach(it=>{const b=document.createElement('button');if(!it||(it[3]&&!seenCG(it[3]))){b.className='lock'}else{b.style.backgroundImage=`url(${AA(it[0])})`;b.innerHTML=`<span>${T(it[1])}</span>`;b.onclick=it[2]==='op'?async()=>{layer('gallery',false);AU.setBgm(null,{fade:500});await OP.play();titleBgm();$('black').classList.remove('on');layer('gallery',true)}:()=>{$('viewer').querySelector('img').src=AA(it[0]);layer('viewer',true)}}g.appendChild(b)});layer('gallery',true)}
 $('gaClose').onclick=()=>layer('gallery',false);$('scClose').onclick=()=>layer('scenes',false);$('viewer').onclick=()=>layer('viewer',false);
 function resetGame(){
   clearTransient();
@@ -1514,12 +1563,12 @@ async function recallSetup(){
   st(0);AU.se('recall',{vol:.6});await wait(2600);
   st(1);await click(R.querySelector('[data-s="1"] button'));
   st(2);const ok=$('rsOk'),b2=R.querySelector('[data-s="2"] button');b2.disabled=true;ok.className='ok';ok.textContent='';$('rsName').textContent='';$('rsBirth').textContent='';
-  await wait(500);await type($('rsName'),'渡瀬　湊',140);await wait(300);await type($('rsBirth'),'●●●●年 ●●月 ●●日',55);
-  await click(b2);ok.className='ok wait';ok.textContent='故人が登録した情報と照合しています…';await wait(1500);
-  ok.className='ok v';ok.textContent='✓　故人が登録した情報と一致しました';AU.se('rok',{vol:.7});await wait(1500);
+  await wait(500);await type($('rsName'),T('渡瀬　湊'),140);await wait(300);await type($('rsBirth'),T('●●●●年 ●●月 ●●日'),55);
+  await click(b2);ok.className='ok wait';ok.textContent=T('故人が登録した情報と照合しています…');await wait(1500);
+  ok.className='ok v';ok.textContent=T('✓　故人が登録した情報と一致しました');AU.se('rok',{vol:.7});await wait(1500);
   st(3);const ems=[...R.querySelectorAll('.cnt em')],bar=R.querySelector('.bar i'),note=$('rsNote');note.textContent='';bar.style.width='0';
   const T=2800,t0=performance.now();await new Promise(res=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/T),e=1-Math.pow(1-k,3);ems.forEach(m=>m.textContent=Math.round(+m.dataset.n*e).toLocaleString());bar.style.width=(k*100)+'%';k<1?requestAnimationFrame(f):res()};f()});
-  note.textContent='人格モデルを構成しています…';await wait(1800);
+  note.textContent=T('人格モデルを構成しています…');await wait(1800);
   st(4);AU.se('chime',{vol:.5});await click(R.querySelector('[data-s="4"] button'));
   // 白く抜けて、栞の目元から引いていく
   R.classList.add('white');st(-1);await wait(700);
@@ -1537,7 +1586,8 @@ function seenCG(k){try{return DEV||JSON.parse(localStorage.getItem('lethe_cg')||
 function markCG(k){try{const a=JSON.parse(localStorage.getItem('lethe_cg')||'[]');if(!a.includes(k)){a.push(k);localStorage.setItem('lethe_cg',JSON.stringify(a))}}catch(e){}}
 function menuGate(){const b=$('mScene');if(b)b.style.display=(DEV||cleared())?'':'none'}
 /* ---- シーン選択（場面の頭から始める） ---- */
-function sceneList(){const out=[];let ch='';SCRIPT.forEach((o,i)=>{if(o.chapter)ch=(o.chapter.no==='Prologue'?'プロローグ':o.chapter.no==='Chapter 00'?'序章':'第'+(+o.chapter.no.replace(/\D/g,''))+'章')+'「'+o.chapter.title+'」';if(o.sec){let j=i;const tx=x=>x.n||x.q||x.inner||x.h||x.m||x.c||x.phone||x.card||x.chapterEnd||x.goto;for(let k=0;k<8&&j>0&&!tx(SCRIPT[j-1]);k++)j--;if(i>0&&j<i&&SCRIPT.slice(j,i).some(x=>x.chapter)){}else j=i;out.push({i:j,ch,t:o.sec})}});return out}
+function chLabel(no){const n=+no.replace(/\D/g,'');if(LANG==='en')return no==='Prologue'?'Prologue':'Chapter '+n;if(LANG==='ko')return no==='Prologue'?'프롤로그':no==='Chapter 00'?'서장':'제'+n+'장';return no==='Prologue'?'プロローグ':no==='Chapter 00'?'序章':'第'+n+'章'}
+function sceneList(){const out=[];let ch='';SCRIPT.forEach((o,i)=>{if(o.chapter)ch=chLabel(o.chapter.no)+(LANG==='en'?' — '+o.chapter.title:'「'+o.chapter.title+'」');if(o.sec){let j=i;const tx=x=>x.n||x.q||x.inner||x.h||x.m||x.c||x.phone||x.card||x.chapterEnd||x.goto;for(let k=0;k<8&&j>0&&!tx(SCRIPT[j-1]);k++)j--;if(i>0&&j<i&&SCRIPT.slice(j,i).some(x=>x.chapter)){}else j=i;out.push({i:j,ch,t:o.sec})}});return out}
 function sceneState(i){let bg='night',env={},amb={},bgm=null,vol=1;for(let k=0;k<i;k++){const o=SCRIPT[k];if(o.bg)bg=o.bg;if(o.cut)bg=o.cut;if(o.env){env=Object.assign({},env,o.env)}if(o.amb)amb=o.amb;if(o.bgm!==undefined){bgm=o.bgm;vol=o.vol??1}}
   // 場面の頭で背景が決まる場合はそれを優先
   for(let k=i;k<Math.min(SCRIPT.length,i+8);k++){const o=SCRIPT[k];if(o.bg||o.cut){bg=o.bg||o.cut;break}if(o.n||o.q||o.inner||o.h||o.notify||o.openApp)break}
@@ -1592,7 +1642,7 @@ const OP=(()=>{
       op.onclick=null;$('black').classList.add('on');setTimeout(()=>{layer('op',false);res()},550)};
     op.onclick=done;
     try{mus()}catch(e){}
-    at(400,()=>{q('.chat').classList.add('on');typeTo(q('.chat b'),'…帰ったら　卵焼き作って',1300)});
+    at(400,()=>{q('.chat').classList.add('on');typeTo(q('.chat b'),T('…帰ったら　卵焼き作って'),1300)});
     at(2200,()=>q('.chat').classList.remove('on'));
     at(2600,()=>show('bg_sroom','kb'));
     at(4100,()=>show('bg_shop','kb'));
@@ -1602,7 +1652,7 @@ const OP=(()=>{
     at(8600,()=>cut('bg_night','gl'));
     at(9300,()=>{q('.wh').style.opacity=1});
     at(9500,()=>{q('.nz').classList.remove('on');cut('bg_cg_river','cgz');q('.wh').style.opacity=0});
-    at(10200,()=>{const ln=q('.line');ln.innerHTML=[...'向こう岸にも、夏はある。'].map(c=>`<span>${c}</span>`).join('');[...ln.children].forEach((sp,i)=>at(i*110,()=>sp.classList.add('v')))});
+    at(10200,()=>{const ln=q('.line');ln.innerHTML=[...T('向こう岸にも、夏はある。')].map(c=>`<span>${c}</span>`).join('');[...ln.children].forEach((sp,i)=>at(i*110,()=>sp.classList.add('v')))});
     at(12100,()=>{q('.wh').style.transition='opacity .5s';q('.wh').style.opacity=1});
     at(12600,()=>{q('.line').innerHTML='';q('.end').classList.add('on');q('.wh').style.opacity=0;setTimeout(()=>q('.wh').style.transition='',600)});
     at(15200,done);
@@ -1622,6 +1672,14 @@ const OP=(()=>{
 setTimeout(()=>{try{menuGate()}catch(e){}},0);
 (function boot(){
   liveInit();
+  /* 多言語：静的テキスト・言語切替 */
+  if(LANG!=='ja'){document.title=LANG==='en'?'LETHE;RECALL — Demo':'LETHE;RECALL — 체험판';
+    if(LANG==='ko'&&!document.getElementById('krfont')){const l=document.createElement('link');l.id='krfont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap';document.head.appendChild(l)}
+    const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const ns=[];while(tw.nextNode())ns.push(tw.currentNode);
+    ns.forEach(n=>{const t=n.nodeValue.trim();if(t&&TD[t]!==undefined)n.nodeValue=n.nodeValue.replace(t,TD[t])});
+    document.querySelectorAll('[placeholder]').forEach(e=>{const v=TD[e.placeholder];if(v!==undefined)e.placeholder=v})}
+  document.querySelectorAll('[data-l]').forEach(b=>{b.classList.toggle('on',b.dataset.l===LANG);b.onclick=e=>{e.stopPropagation();if(b.dataset.l!==LANG)setLang(b.dataset.l)}});
+
   {ASSET.bg_room_am=ASSET.bg_room;const G={room_am:'brightness(.72) saturate(.6) hue-rotate(-12deg) contrast(.95)',kid_night:'brightness(.92) saturate(.9)',saijo:'brightness(.86) saturate(.6)',diner:'brightness(.86) saturate(.9)',train:'brightness(.92) saturate(.9)',platform:'brightness(.95) saturate(.7) sepia(.15)',lethe:'brightness(.72) saturate(.85) sepia(.28) hue-rotate(-18deg)',cg_river:'none',night:'brightness(.86) saturate(.9)',river:'brightness(.95) saturate(.85) sepia(.12)',sroom:'brightness(.93) saturate(.92)',sroom2:'brightness(.88) saturate(.8)',dusk:'brightness(.92)',room:'brightness(.9) saturate(.85)',office:'brightness(.8) saturate(.72)',shop:'brightness(.9) saturate(.9)',station:'brightness(.68) saturate(.85) sepia(.22) hue-rotate(-14deg)',bookstore:'brightness(.9) saturate(.9)',street:'brightness(.92) saturate(.9)',shrine:'brightness(.95) saturate(.85) sepia(.12)',secret:'brightness(.9) saturate(.65) sepia(.28)'};
    let css='';for(const k in G){const u=ASSET['bg_'+k];if(u)css+=`.bgi.${k}{background:url(${u}) center/cover no-repeat;filter:${G[k]}}`}
    css+='.bgi::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(12,8,18,.38) 100%);pointer-events:none}';
