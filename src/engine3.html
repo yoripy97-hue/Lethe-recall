@@ -645,7 +645,9 @@ html:not([lang=ja]) #text{letter-spacing:.01em}
 /*__I18N__*/
 const LANGS=['ja','en','ko'];
 let LANG=(()=>{try{const q=new URLSearchParams(location.search).get('lang');if(LANGS.includes(q)){localStorage.setItem('lethe_lang',q);return q}
-  const s=localStorage.getItem('lethe_lang');if(LANGS.includes(s))return s}catch(e){}
+  const s=localStorage.getItem('lethe_lang');if(LANGS.includes(s))return s
+  /* 多言語化より前から遊んでいる人（セーブ等が残っている人）は日本語のまま */
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('lethe_')){localStorage.setItem('lethe_lang','ja');return 'ja'}}}catch(e){}
   const n=((navigator.languages&&navigator.languages[0])||navigator.language||'ja').slice(0,2).toLowerCase();return n==='ja'?'ja':n==='ko'?'ko':'en'})();
 const TD=LANG==='ja'?{}:Object.assign({},(I18N[LANG]||{}).ui,(I18N[LANG]||{}).script);
 function T(s){if(LANG==='ja'||typeof s!=='string')return s;const v=TD[s];return v===undefined?s:v}
@@ -1204,7 +1206,7 @@ async function warnSeq(text){
   await sleep(1700);
   const img=B.querySelector('img');img.classList.add('v');AU.se('chime_me',{vol:.6});
   S.log.push({name:'？？？',text});
-  await sleep(2600);const T=B.querySelector('.tap');T.classList.add('on');
+  await sleep(2600);const TAP=B.querySelector('.tap');TAP.classList.add('on');
   await new Promise(r=>{B.style.pointerEvents='auto';const go=()=>{B.removeEventListener('click',go);r()};B.addEventListener('click',go);innerRes=()=>{innerRes=null;go()}});
   innerRes=null;B.style.pointerEvents='none';
 }
@@ -1567,7 +1569,7 @@ async function recallSetup(){
   await click(b2);ok.className='ok wait';ok.textContent=T('故人が登録した情報と照合しています…');await wait(1500);
   ok.className='ok v';ok.textContent=T('✓　故人が登録した情報と一致しました');AU.se('rok',{vol:.7});await wait(1500);
   st(3);const ems=[...R.querySelectorAll('.cnt em')],bar=R.querySelector('.bar i'),note=$('rsNote');note.textContent='';bar.style.width='0';
-  const T=2800,t0=performance.now();await new Promise(res=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/T),e=1-Math.pow(1-k,3);ems.forEach(m=>m.textContent=Math.round(+m.dataset.n*e).toLocaleString());bar.style.width=(k*100)+'%';k<1?requestAnimationFrame(f):res()};f()});
+  const DUR=2800,t0=performance.now();await new Promise(res=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/DUR),e=1-Math.pow(1-k,3);ems.forEach(m=>m.textContent=Math.round(+m.dataset.n*e).toLocaleString());bar.style.width=(k*100)+'%';k<1?requestAnimationFrame(f):res()};f()});
   note.textContent=T('人格モデルを構成しています…');await wait(1800);
   st(4);AU.se('chime',{vol:.5});await click(R.querySelector('[data-s="4"] button'));
   // 白く抜けて、栞の目元から引いていく
