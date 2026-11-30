@@ -1,6 +1,6 @@
 """engine3.html に多言語対応を入れる（1回だけ実行）。置換は件数を確認しながら行う。"""
 import re,sys
-P='/home/claude/demo/engine3.html'
+import os;P=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','engine3.html')
 h=open(P,encoding='utf8').read()
 assert 'LANG' not in h.split('<script>')[1][:2000] and '/*__I18N__*/' not in h, 'already patched'
 def rep(a,b,n=1):

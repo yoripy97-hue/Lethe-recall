@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+src/dist/
+src/lethe_demo.html
+raw/
