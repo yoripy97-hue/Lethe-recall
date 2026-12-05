@@ -459,6 +459,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #black{position:absolute;inset:0;background:#000;z-index:75;opacity:0;pointer-events:none;transition:opacity .5s}
 #black.on{opacity:1}
 #black.cut{transition:none}
+#box.overfade{z-index:27}
 #rot{display:none;position:fixed;inset:0;z-index:100;background:#0d0b14;color:#e9dff0;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;letter-spacing:.1em;text-align:center}
 #rot svg{width:56px;height:56px;animation:rotph 2s infinite}
 @keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
@@ -2012,6 +2013,7 @@ const FX={
   drift(k){S.drift=k||'';$('bgl').classList.toggle('drift',!!k&&CFG.motion>0)},
   focus(k){S.focus=k||'none';$('bgl').classList.toggle('blur',k==='chr');$('chr').classList.toggle('blur',k==='blur');$('bgl').classList.toggle('blur',k==='chr'||k==='blur')},
   async fade(o){const f=$('fade');const to=o.to||'black';const dur=S.skip?0:(o.dur??800);
+    $('box').classList.toggle('overfade',to!=='none'); /* 暗転中のモノローグも読めるように、文字窓を暗幕より手前に出す */
     if(to==='none'){f.style.transition=`opacity ${dur}ms ${EASE.soft}`;f.style.opacity=0}
     else{f.style.background=to==='white'?'#f6f1ee':'#000';f.style.transition=`opacity ${dur}ms ${EASE.soft}`;f.style.opacity=1}
     await sleep(dur)},
