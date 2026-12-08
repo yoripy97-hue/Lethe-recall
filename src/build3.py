@@ -87,6 +87,15 @@ for c in ['shiori','hazuki']:
     for z in m['parts']:
         for st,v in m['parts'][z].items(): A[f'ch_{c}_{v[0]}']=_ld(v[0]) if _ld else encw(CO+c+'/'+v[0]+'.png',True)
     for k,v in (m.get('cuts') or {}).items(): A[f'ch_{c}_{v[0]}']=_ld(v[0]) if _ld else encw(CO+c+'/'+v[0]+'.png',True)
+# 子ども時代（V14通常服）。kids/make_kids.py で生成した素材
+for c in ['shiori_kid','hazuki_kid']:
+    KD=os.path.join(HERE,'kids',c)+'/'
+    if not os.path.exists(KD+'meta.json'): continue
+    m=json.load(open(KD+'meta.json'));CM[c]=m
+    for o in m['bodies']:
+        for p,n in m['bodies'][o].items(): A[f'ch_{c}_{n}']=encw(KD+n+'.png',False)
+    for z in m['parts']:
+        for st,v in m['parts'][z].items(): A[f'ch_{c}_{v[0]}']=encw(KD+v[0]+'.png',True)
 h=h.replace('/*__CHARA__*/',open('chara.js').read()+'\n'+open('profiles.js').read()+'\nconst CHAR_META='+json.dumps(CM,ensure_ascii=False)+';')
 import bgcuts
 h=h.replace('/*__SCRIPT__*/',bgcuts.apply(open('script_full.js').read())+'\nconst ASSET='+json.dumps(A)+';')

@@ -1,0 +1,116 @@
+{
+ "bodies": {
+  "kid": {
+   "idle": "body_kid_idle",
+   "think": "body_kid_think",
+   "chest": "body_kid_chest"
+  }
+ },
+ "parts": {
+  "eye": {
+   "half": [
+    "eye_half",
+    446,
+    356,
+    128,
+    36
+   ],
+   "closed": [
+    "eye_closed",
+    446,
+    356,
+    128,
+    36
+   ]
+  },
+  "mouth": {
+   "narrow": [
+    "mouth_narrow",
+    494,
+    414,
+    31,
+    20
+   ],
+   "open": [
+    "mouth_open",
+    494,
+    414,
+    31,
+    20
+   ]
+  }
+ },
+ "crop": {
+  "x": 344,
+  "y": 217,
+  "w": 318,
+  "h": 1240
+ },
+ "face": {
+  "x": 440,
+  "y": 350,
+  "w": 140,
+  "h": 90
+ },
+ "view": {
+  "x": 158.1,
+  "y": -23.3,
+  "w": 707.8,
+  "h": 1061.7
+ },
+ "mesh": {
+  "hx": [
+   66,
+   140
+  ],
+  "hy": [
+   360,
+   475
+  ],
+  "hc": [
+   465,
+   495
+  ],
+  "ty": [
+   480,
+   565,
+   855,
+   1175
+  ]
+ },
+ "expressions": {
+  "base": {
+   "brow": "base",
+   "eye": "base",
+   "mouth": "none"
+  }
+ },
+ "visemes": {
+  "a": [
+   "open",
+   "open",
+   "narrow"
+  ],
+  "i": [
+   "narrow"
+  ],
+  "u": [
+   "narrow"
+  ],
+  "e": [
+   "narrow"
+  ],
+  "o": [
+   "open",
+   "narrow"
+  ],
+  "x": [
+   "open",
+   "narrow"
+  ]
+ },
+ "order": [
+  "eye",
+  "mouth"
+ ]
+}

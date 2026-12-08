@@ -887,26 +887,36 @@ const SPR={muhyo:'muhyo',kangae:'kangae',utagai:'muhyo',fuman:'tere',akire:'muhy
 const LIVE={
   '栞':{key:'shiori',el:'cS',
     face:{muhyo:['base','idle'],kangae:['base','think'],utagai:['confused','cross'],fuman:['base','cross'],akire:['resigned_smile','cross'],odoroki:['surprise','idle'],konwaku:['confused','think'],ketsui:['serious','idle'],kakugo:['serious','idle'],bisho:['smile','idle'],ureshii:['big_smile','idle'],ando:['resigned_smile','idle'],tere:['blush','think'],kanashimi:['sad','idle'],namida:['cry','think'],ikari:['anger','cross'],fuan:['anxiety','think']},
-    outfit:bg=>({sroom:'indoor',sroom2:'indoor'}[bg]||'coat')},
+    outfit:bg=>({sroom:'indoor',sroom2:'indoor'}[bg]||'coat'),kid:'shiori_kid'},
   '葉月':{key:'hazuki',el:'cH',
     face:{egao:['smile','idle'],shinpai:['worry','clasp'],odoroki:['surprise','chest'],fuman:['pout','idle'],kanashimi:['sad','chest'],ureshii:['big_smile','idle'],tere:['blush','clasp'],konwaku:['confused','clasp'],namida:['cry','chest'],nakiwarai:['tearful_smile','chest'],shinken:['serious','idle']},
-    outfit:bg=>(bg==='shop'||bg==='street')?'work':'casual'}
+    outfit:bg=>(bg==='shop'||bg==='street')?'work':'casual',kid:'hazuki_kid'}
 };
+/* 子ども時代の場面（背景で判定）。子ども版は表情差分がないので、表情名からは姿勢だけを使う */
+const KID_BG=new Set(['river']);
+const isKidScene=()=>KID_BG.has(S.bg);
+const kidProfile=k=>{const b=JSON.parse(JSON.stringify(CHARA_PROFILES[k]||{}));if(b.breath)b.breath.amp*=.55;if(b.hair)b.hair.amp*=.5;if(b.pose)b.pose.lift=(b.pose.lift||0)*.5;if(b.lift)b.lift.smile=(b.lift.smile||0)*.5;return b};
 const LP={};   // name -> {p:player, pose, idleRun}
 async function liveInit(){if(typeof CHAR_META==='undefined'||typeof CHARA==='undefined')return;
   for(const[n,L]of Object.entries(LIVE)){const meta=CHAR_META[L.key];if(!meta)continue;
     const p=CHARA.create({meta,url:k=>AA('ch_'+L.key+'_'+k),profile:CHARA_PROFILES[L.key]});
     let ok=false;try{ok=await p.attach($(L.el))}catch(e){ok=false}
-    if(!ok)continue;LP[n]={p,pose:'idle',idleRun:0};const el=$(L.el);el.classList.add('live');el.classList.remove('hz');p.setMotion(!!CFG.motion);
+    if(!ok)continue;LP[n]={adult:p,kid:null,useKid:false,get p(){return this.useKid&&this.kid?this.kid:this.adult},pose:'idle',idleRun:0};const el=$(L.el);el.classList.add('live');el.classList.remove('hz');p.setMotion(!!CFG.motion);
+    if(L.kid&&CHAR_META[L.kid]){const kp=CHARA.create({meta:CHAR_META[L.kid],url:k=>AA('ch_'+L.kid+'_'+k),profile:kidProfile(L.key)});
+      let kok=false;try{kok=await kp.attach(el,'shc kid')}catch(e){kok=false}
+      if(kok){LP[n].kid=kp;kp.setMotion(!!CFG.motion);kp.canvas.style.display='none'}}
     if(S.chars[n]&&S.chars[n].on){liveFace(n,S.chars[n].face,true);el.classList.remove('breath')}}
   rcInit()}
 const isLive=n=>!!LP[n];
 const liveOn=n=>isLive(n)&&S.chars[n]&&S.chars[n].on;
 // 姿勢は感情の変化に連動。中立の台詞が2回続くまでは今の仕草を保つ（毎行ばたばた変えない）
-function liveFace(n,face,instant){const L=LIVE[n],R=LP[n];const m=L.face[face]||null;const e=m?m[0]:'base';let pose=R.pose;
+function liveUse(n){const R=LP[n];const k=!!(R.kid&&isKidScene());if(R.useKid===k)return;
+  const prev=R.p;prev.setSpeaking(false);prev.show(false);R.useKid=k;
+  R.adult.canvas.style.display=k?'none':'';if(R.kid)R.kid.canvas.style.display=k?'':'none'}
+function liveFace(n,face,instant){liveUse(n);const L=LIVE[n],R=LP[n];const m=L.face[face]||null;let e=m?m[0]:'base';if(R.useKid)e='base';let pose=R.pose;
   if(instant){pose=m?m[1]:'idle';R.idleRun=0}
   else if(m){if(m[1]!=='idle'){pose=m[1];R.idleRun=0}else if(++R.idleRun>=2)pose='idle'}
-  R.pose=pose;R.p.setOutfit(L.outfit(S.bg));R.p.setPose(pose,{instant:!!(instant||S.skip)});R.p.setExpression(e,{instant:!!(instant||S.skip)});R.p.show(true)}
+  R.pose=pose;if(!R.useKid)R.p.setOutfit(L.outfit(S.bg));R.p.setPose(pose,{instant:!!(instant||S.skip)});R.p.setExpression(e,{instant:!!(instant||S.skip)});R.p.show(true)}
 /* ---- Recall画面：背景に栞の2D（AIとしての栞。仕草は固定、表情と口だけ動く） ---- */
 let RC=null;
 async function rcInit(){if(!CHAR_META.shiori)return;const p=CHARA.create({meta:CHAR_META.shiori,url:k=>AA('ch_shiori_'+k),profile:Object.assign({},CHARA_PROFILES.shiori,{hair:{amp:1.6,p1:6.2,p2:10.1,p3:8.3}})});
@@ -1520,7 +1530,7 @@ function latestSave(){let best=null;for(let i=0;i<9;i++){const d=store.get(slotK
 /* =========================================================
    CONFIG / GALLERY / TITLE
    ========================================================= */
-function applyCfg(){AU.vol();Object.values(LP).forEach(r=>r.p.setMotion(!!CFG.motion));if(RC)RC.setMotion(!!CFG.motion);$('game').classList.toggle('calm',!CFG.motion);FX.drift(S.drift);ENV.reset(S.env);store.set('cfg',CFG)}
+function applyCfg(){AU.vol();Object.values(LP).forEach(r=>{r.adult.setMotion(!!CFG.motion);if(r.kid)r.kid.setMotion(!!CFG.motion)});if(RC)RC.setMotion(!!CFG.motion);$('game').classList.toggle('calm',!CFG.motion);FX.drift(S.drift);ENV.reset(S.env);store.set('cfg',CFG)}
 function openConf(){
   document.querySelectorAll('#settings .seg[data-k]').forEach(sg=>{const k=sg.dataset.k;sg.querySelectorAll('button').forEach(b=>{b.classList.toggle('sel',+b.dataset.v===CFG[k]);b.onclick=()=>{CFG[k]=+b.dataset.v;applyCfg();AU.se('sel');openConf()}})});
   layer('settings',true);
